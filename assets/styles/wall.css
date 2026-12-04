@@ -385,3 +385,159 @@
 .page-template-projects .site-card-content p {
   text-align: left;
 }
+
+/* 9. 首屏：问候 + 每日一句卡片 */
+.wall-hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 40px;
+  padding: 34px 0 22px;
+}
+
+.wall-hero-main h1 {
+  margin: 0 0 10px;
+  font-size: 34px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.wall-hero-main .sub {
+  margin: 0 0 18px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.wall-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.wall-lucky {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 15px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--text-color);
+  color: var(--bg-color);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.wall-lucky:hover {
+  transform: translateY(-1px);
+  opacity: 0.9;
+}
+
+.wall-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.wall-hint kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  border: 1px solid var(--border-color);
+  border-radius: 5px;
+  font-family: inherit;
+  font-size: 11px;
+  background: var(--secondary-bg);
+}
+
+.wall-quote {
+  position: relative;
+  flex: 0 0 auto;
+  width: 340px;
+  min-height: 128px;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 18px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: var(--secondary-bg);
+}
+
+.wall-quote::before {
+  content: '\201C';
+  position: absolute;
+  top: 6px;
+  right: 14px;
+  font-size: 34px;
+  line-height: 1;
+  color: var(--text-muted);
+  opacity: 0.35;
+}
+
+.wall-quote .text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--text-color);
+}
+
+.wall-quote-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+.wall-quote .who {
+  font-size: 12px;
+  color: var(--accent-color, var(--text-muted));
+}
+
+.wall-quote-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.wall-qbtn {
+  padding: 3px 9px;
+  border: 1px solid var(--border-color);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.wall-qbtn:hover {
+  color: var(--text-color);
+  background: var(--surface-muted-hover, rgba(127, 127, 127, 0.12));
+}
+
+.wall-qbtn.fav.on {
+  color: var(--accent-color);
+  border-color: var(--accent-color);
+}
+
+/* 标签栏紧跟首屏 */
+.wall-tabs {
+  padding: 6px 0 12px;
+}
+
+.wall-cat {
+  scroll-margin-top: calc(var(--topbar-height, 60px) + 70px);
+}
+
+@media (max-width: 900px) {
+  .wall-hero {
+    flex-direction: column;
+    gap: 20px;
+    padding-top: 20px;
+  }
+
+  .wall-quote {
+    width: 100%;
+  }
+}

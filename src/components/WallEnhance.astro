@@ -1,6 +1,6 @@
-﻿---
-// 卡片墙增强：顶部分类标签栏 + 每日一句
-// 只在 bookmark / projects 模板上生效，其它页面直接跳过。
+---
+// 卡片墙交互：分类标签栏滚动/高亮、每日一句、手气不错
+// 只作用于 bookmark / projects 模板。
 ---
 
 <script is:inline>
@@ -17,91 +17,73 @@
     const QKEY = 'wall.quote.idx';
     const FKEY = 'wall.quote.fav';
 
-    function favSet() {
-      try {
-        return new Set(JSON.parse(localStorage.getItem(FKEY) || '[]'));
-      } catch (e) {
-        return new Set();
-      }
-    }
+    const store = {
+      get(k, d) {
+        try {
+          const v = localStorage.getItem(k);
+          return v === null ? d : JSON.parse(v);
+        } catch (e) {
+          return d;
+        }
+      },
+      set(k, v) {
+        try {
+          localStorage.setItem(k, JSON.stringify(v));
+        } catch (e) {}
+      },
+    };
 
-    function paintQuote(box, i) {
-      const q = QUOTES[i % QUOTES.length];
-      box.querySelector('.text').textContent = q.t;
-      box.querySelector('.who').textContent = '— ' + q.a;
-      box.dataset.idx = String(i % QUOTES.length);
-      box.querySelector('.fav').classList.toggle('on', favSet().has(i % QUOTES.length));
-    }
+    function initQuote(box) {
+      const text = box.querySelector('.text');
+      const who = box.querySelector('.who');
+      const favs = new Set(store.get(FKEY, []));
+      let idx = Number(store.get(QKEY, 0)) || 0;
 
-    function buildQuote(host) {
-      if (host.querySelector(':scope > .wall-quote')) return;
-      let i = 0;
-      try {
-        i = Number(localStorage.getItem(QKEY) || 0) || 0;
-      } catch (e) {}
-      const box = document.createElement('div');
-      box.className = 'wall-quote';
-      box.innerHTML =
-        '<p><span class="text"></span> <span class="who"></span></p>' +
-        '<div class="wall-quote-actions"><button class="wall-qbtn next" type="button">换一句</button>' +
-        '<button class="wall-qbtn fav" type="button">收藏</button></div>';
-      const tabs = host.querySelector(':scope > .wall-tabs');
-      if (tabs) tabs.insertAdjacentElement('afterend', box);
-      else host.insertBefore(box, host.firstChild);
-
-      paintQuote(box, i);
+      const paint = () => {
+        const q = QUOTES[idx % QUOTES.length];
+        text.textContent = q.t;
+        who.textContent = '— ' + q.a;
+        box.querySelector('.fav').classList.toggle('on', favs.has(idx % QUOTES.length));
+      };
 
       box.querySelector('.next').addEventListener('click', () => {
-        const n = (Number(box.dataset.idx) + 1) % QUOTES.length;
-        try {
-          localStorage.setItem(QKEY, String(n));
-        } catch (e) {}
-        paintQuote(box, n);
+        idx = (idx + 1) % QUOTES.length;
+        store.set(QKEY, idx);
+        paint();
       });
 
       box.querySelector('.fav').addEventListener('click', () => {
-        const set = favSet();
-        const idx = Number(box.dataset.idx);
-        if (set.has(idx)) set.delete(idx);
-        else set.add(idx);
-        try {
-          localStorage.setItem(FKEY, JSON.stringify([...set]));
-        } catch (e) {}
-        box.querySelector('.fav').classList.toggle('on', set.has(idx));
+        const key = idx % QUOTES.length;
+        if (favs.has(key)) favs.delete(key);
+        else favs.add(key);
+        store.set(FKEY, [...favs]);
+        paint();
       });
+
+      paint();
     }
 
-    function buildTabs(host) {
-      if (host.querySelector(':scope > .wall-tabs')) return;
-      const cats = [...host.querySelectorAll(':scope > .category')].filter((c) =>
-        c.querySelector('.site-card')
-      );
-      if (!cats.length) return;
-      const bar = document.createElement('div');
-      bar.className = 'wall-tabs';
-      cats.forEach((cat, i) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'wall-tab' + (i === 0 ? ' on' : '');
-        b.dataset.to = cat.id;
-        const cnt = cat.querySelectorAll(':scope > .category-content .site-card').length;
-        b.innerHTML =
-          ((cat.querySelector(':scope > .category-header h2') || {}).textContent || cat.dataset.name || cat.id || '').trim() + '<span class="n">' + (cnt || '') + '</span>';
-        b.addEventListener('click', () => {
-          const top =
-            cat.getBoundingClientRect().top +
-            window.scrollY -
-            (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--topbar-height')) || 60) -
-            52;
+    function initTabs(page) {
+      const bar = page.querySelector('.wall-tabs');
+      if (!bar) return;
+      const tabs = [...bar.querySelectorAll('.wall-tab')];
+      const cats = [...page.querySelectorAll('.wall-cat')];
+      if (!tabs.length || !cats.length) return;
+
+      tabs.forEach((t) => {
+        t.addEventListener('click', () => {
+          const el = document.getElementById(t.dataset.to);
+          if (!el) return;
+          const topbar =
+            parseInt(
+              getComputedStyle(document.documentElement).getPropertyValue('--topbar-height')
+            ) || 60;
+          const top = el.getBoundingClientRect().top + window.scrollY - topbar - 56;
           window.scrollTo({ top, behavior: 'smooth' });
         });
-        bar.appendChild(b);
       });
-      const firstCat = host.querySelector(':scope > .category');
-      if (firstCat) host.insertBefore(bar, firstCat); else host.appendChild(bar);
 
       if ('IntersectionObserver' in window) {
-        const tabs = [...bar.children];
         const io = new IntersectionObserver(
           (entries) => {
             entries.forEach((en) => {
@@ -110,18 +92,33 @@
               tabs.forEach((t) => t.classList.toggle('on', t.dataset.to === id));
             });
           },
-          { rootMargin: '-90px 0px -65% 0px', threshold: 0 }
+          { rootMargin: '-96px 0px -68% 0px', threshold: 0 }
         );
         cats.forEach((c) => io.observe(c));
       }
     }
 
+    function initLucky(page) {
+      const btn = page.querySelector('.wall-lucky');
+      if (!btn) return;
+      btn.addEventListener('click', () => {
+        const cards = [...page.querySelectorAll('.site-card')].filter(
+          (a) => a.getAttribute('href') && a.getAttribute('href') !== '#'
+        );
+        if (!cards.length) return;
+        const pick = cards[Math.floor(Math.random() * cards.length)];
+        window.open(pick.getAttribute('href'), '_blank', 'noopener');
+      });
+    }
+
     function init() {
       document
         .querySelectorAll('.page-template-bookmarks, .page-template-projects')
-        .forEach((host) => {
-          buildTabs(host);
-          buildQuote(host);
+        .forEach((page) => {
+          const quote = page.querySelector('[data-quote]');
+          if (quote) initQuote(quote);
+          initTabs(page);
+          initLucky(page);
         });
     }
 

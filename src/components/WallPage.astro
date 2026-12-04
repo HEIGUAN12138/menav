@@ -1,0 +1,63 @@
+---
+import Category from './Category.astro';
+import GitHubHeatmap from './GitHubHeatmap.astro';
+import type { PageData } from '../types/page';
+import type { RenderContext } from '../types/render';
+import { DEFAULT_RENDER_CONTEXT } from '../lib/view-data/render-context.ts';
+
+interface Props {
+  page?: PageData;
+  templateName?: string;
+  renderContext?: RenderContext;
+}
+
+const { page = {}, templateName = 'bookmarks', renderContext = DEFAULT_RENDER_CONTEXT } = Astro.props;
+const categories = Array.isArray(page.categories) ? page.categories : [];
+const countOf = (c: any) =>
+  (c.groups || []).reduce((n: number, g: any) => n + ((g.sites || []).length || 0), 0);
+---
+
+<div class:list={['page-template', `page-template-${page.pageId || templateName}`, 'wall-page']}>
+  <header class="wall-hero">
+    <div class="wall-hero-main">
+      <h1>你好，</h1>
+      {page.subtitle && <p class="sub">{page.subtitle}</p>}
+      <div class="wall-hero-actions">
+        <button class="wall-lucky" type="button">✦ 手气不错，随便逛逛</button>
+        <span class="wall-hint">按 <kbd>/</kbd> 或 <kbd>Ctrl</kbd> + <kbd>K</kbd> 搜索</span>
+      </div>
+    </div>
+    <aside class="wall-quote" data-quote>
+      <p class="text">正在加载…</p>
+      <div class="wall-quote-foot">
+        <span class="who"></span>
+        <span class="wall-quote-actions">
+          <button class="wall-qbtn next" type="button">换一句</button>
+          <button class="wall-qbtn fav" type="button">收藏</button>
+        </span>
+      </div>
+    </aside>
+  </header>
+
+  <div class="wall-tabs" data-tabs>
+    {categories.map((category: any, i: number) => (
+      <button
+        class:list={['wall-tab', i === 0 && 'on']}
+        type="button"
+        data-to={`wall-cat-${i}`}
+      >
+        {category.name}
+        <span class="n">{countOf(category)}</span>
+      </button>
+    ))}
+  </div>
+
+  <div class="wall-body">
+    {page.projectsMeta?.heatmap && <GitHubHeatmap heatmap={page.projectsMeta.heatmap} />}
+    {categories.map((category: any, i: number) => (
+      <div class="wall-cat" id={`wall-cat-${i}`} data-cat={category.name}>
+        <Category category={category} renderContext={renderContext} />
+      </div>
+    ))}
+  </div>
+</div>

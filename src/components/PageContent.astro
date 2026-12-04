@@ -1,8 +1,9 @@
----
+﻿---
 import Category from './Category.astro';
 import GitHubHeatmap from './GitHubHeatmap.astro';
 import HomeDashboard from './HomeDashboard.astro';
 import PageHeader from './PageHeader.astro';
+import WallPage from './WallPage.astro';
 import SiteCard from './SiteCard.astro';
 import type { PageData } from '../types/page';
 import type { RenderContext } from '../types/render';
@@ -61,13 +62,7 @@ const articleCards = articlesCategories.flatMap((category) => category.cards || 
       </div>
     </div>
   ) : templateName === 'projects' ? (
-    <div class="page-template page-template-projects">
-      <PageHeader page={page} />
-      {page.projectsMeta?.heatmap && <GitHubHeatmap heatmap={page.projectsMeta.heatmap} />}
-      {categories.map((category) => (
-        <Category category={category} renderContext={renderContext} />
-      ))}
-    </div>
+    <WallPage page={page} templateName="projects" renderContext={renderContext} />
   ) : templateName === 'articles' ? (
     <div class="page-template page-template-articles">
       <PageHeader page={page} />
@@ -133,6 +128,8 @@ const articleCards = articlesCategories.flatMap((category) => category.cards || 
         categories.map((category) => <Category category={category} renderContext={renderContext} />)
       )}
     </div>
+  ) : page.pageId === 'bookmarks' ? (
+    <WallPage page={page} templateName="bookmarks" renderContext={renderContext} />
   ) : (
     <div class:list={['page-template', `page-template-${page.pageId}`]}>
       {page.isHome ? <HomeDashboard page={page} /> : <PageHeader page={page} />}
