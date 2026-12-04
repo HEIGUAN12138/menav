@@ -1,4 +1,4 @@
-﻿---
+---
 // 卡片墙编辑器：编辑模式 / 分类分组管理 / 拖拽排序 / 背景图 / 本地持久化
 // 只作用于 bookmark / projects 模板，数据不会写回仓库，仅存本机 localStorage。
 ---
@@ -422,6 +422,163 @@
       };
     }
 
+
+    /* ---------- 分类 / 分组管理 ---------- */
+    function ensureStruct() {
+      if ($('#wall-struct')) return;
+      const d = document.createElement('aside');
+      d.id = 'wall-struct';
+      d.className = 'wall-drawer';
+      d.innerHTML =
+        '<div class="wd-head"><b>分类与分组</b><button class="wd-x" type="button">×</button></div>' +
+        '<div class="wd-body" id="wsBody"></div>' +
+        '<div class="wd-foot"><button class="wd-save" type="button" id="wsNew">+ 新建分类</button></div>';
+      document.body.appendChild(d);
+      d.querySelector('.wd-x').onclick = () => d.classList.remove('open');
+    }
+
+    function renderStruct(page) {
+      ensureStruct();
+      const body = $('#wsBody');
+      const model = readModel(page);
+      body.innerHTML = '';
+      model.forEach((c, ci) => {
+        const row = document.createElement('div');
+        row.className = 'ws-cat';
+        row.draggable = true;
+        row.dataset.ci = ci;
+        row.innerHTML =
+          '<span class="ws-grip">⠿</span><span class="ws-name" contenteditable="true" spellcheck="false">' +
+          esc(c.name) +
+          '</span><span class="ws-n">' +
+          c.groups.reduce((n, g) => n + g.sites.length, 0) +
+          '</span>';
+        row.querySelector('.ws-name').onblur = (e) => {
+          const v = e.target.textContent.trim();
+          if (!v) { e.target.textContent = c.name; return; }
+          const wrap = $$('.wall-cat', page)[ci];
+          if (wrap) {
+            wrap.dataset.cat = v;
+            const h2 = $('.category-header h2', wrap);
+            if (h2) {
+              h2.textContent = v;
+              h2.insertAdjacentHTML('afterbegin', '<i class="fas fa-folder"></i>');
+            }
+          }
+          save(page);
+          rebuildTabs(page);
+          toast('分类已改名');
+        };
+        body.appendChild(row);
+
+        c.groups.forEach((g, gi) => {
+          const gr = document.createElement('div');
+          gr.className = 'ws-grp';
+          gr.draggable = true;
+          gr.dataset.ci = ci;
+          gr.dataset.gi = gi;
+          gr.innerHTML =
+            '<span class="ws-grip">⠿</span><span class="ws-name" contenteditable="true" spellcheck="false">' +
+            esc(g.name) +
+            '</span><span class="ws-n">' +
+            g.sites.length +
+            '</span>';
+          gr.querySelector('.ws-name').onblur = (e) => {
+            const v = e.target.textContent.trim();
+            if (!v) { e.target.textContent = g.name; return; }
+            const wrap = $$('.wall-cat', page)[ci];
+            const ge = wrap ? $$('.group', wrap)[gi] : null;
+            if (ge) {
+              ge.dataset.name = v;
+              const h3 = $('.group-header h3', ge);
+              if (h3) h3.textContent = v;
+            }
+            save(page);
+            toast('分组已改名');
+          };
+          body.appendChild(gr);
+        });
+      });
+
+      $$('.ws-cat, .ws-grp', body).forEach((row) => {
+        row.ondragstart = (e) => {
+          row.classList.add('ws-dragging');
+          e.dataTransfer.effectAllowed = 'move';
+        };
+        row.ondragend = () => {
+          row.classList.remove('ws-dragging');
+          $$('.ws-over', body).forEach((x) => x.classList.remove('ws-over'));
+        };
+        row.ondragover = (e) => {
+          e.preventDefault();
+          row.classList.add('ws-over');
+        };
+        row.ondragleave = () => row.classList.remove('ws-over');
+        row.ondrop = (e) => {
+          e.preventDefault();
+          row.classList.remove('ws-over');
+          const src = $('.ws-dragging', body);
+          if (!src || src === row) return;
+          const bothCats = src.classList.contains('ws-cat') && row.classList.contains('ws-cat');
+          const bothGrps = src.classList.contains('ws-grp') && row.classList.contains('ws-grp');
+          if (!bothCats && !bothGrps) return;
+          if (bothGrps && src.dataset.ci !== row.dataset.ci) return;
+          const r = row.getBoundingClientRect();
+          const after = e.clientY > r.top + r.height / 2;
+          row.parentElement.insertBefore(src, after ? row.nextSibling : row);
+          row.parentElement.insertBefore(
+            src.classList.contains('ws-cat') ? row : row,
+            src
+          );
+          reorderDom(page, body);
+        };
+      });
+
+      $('#wsNew').onclick = () => {
+        const wrap = document.createElement('div');
+        wrap.className = 'wall-cat';
+        wrap.innerHTML =
+          '<section class="category category-level-1"><div class="category-header"><h2><i class="fas fa-folder"></i>新分类</h2></div><div class="category-content"><div class="group"><div class="group-header"><h3>常用</h3></div><div class="group-content"><div class="sites-grid"></div></div></div></div></section>';
+        $('.wall-body', page).appendChild(wrap);
+        save(page);
+        renderStruct(page);
+        makeEditable(page);
+        toast('已新建分类，点名字可改名');
+      };
+    }
+
+    function reorderDom(page, body) {
+      const bodyEl = $('.wall-body', page);
+      const catNames = $$('.ws-cat', body).map((r) =>
+        r.querySelector('.ws-name').textContent.trim()
+      );
+      catNames.forEach((name) => {
+        const wrap = $$('.wall-cat', bodyEl).find((c) => (c.dataset.cat || '') === name);
+        if (wrap) bodyEl.appendChild(wrap);
+      });
+      // 分组顺序：按面板里同属一个分类的先后，逐个搬进分类内容区
+      $$('.ws-cat', body).forEach((catRow, ci) => {
+        const cname = catRow.querySelector('.ws-name').textContent.trim();
+        const wrap = $$('.wall-cat', bodyEl).find((c) => (c.dataset.cat || '') === cname);
+        if (!wrap) return;
+        const content = $('.category-content', wrap);
+        if (!content) return;
+        const start = catRow.nextElementSibling;
+        let cur = start;
+        while (cur && cur.classList.contains('ws-grp')) {
+          const gname = cur.querySelector('.ws-name').textContent.trim();
+          const ge = $$('.group', wrap).find(
+            (g) => (g.dataset.name || $('.group-header h3', g)?.textContent || '').trim() === gname
+          );
+          if (ge) content.appendChild(ge);
+          cur = cur.nextElementSibling;
+        }
+      });
+      save(page);
+      rebuildTabs(page);
+      renderStruct(page);
+      toast('顺序已更新');
+    }
     /* ---------- 工具栏 ---------- */
     function buildTools(page) {
       if ($('.wall-tools', page)) return;
@@ -430,6 +587,7 @@
       bar.innerHTML =
         '<button class="wt" type="button" data-act="edit" title="编辑模式">✎</button>' +
         '<button class="wt" type="button" data-act="bg" title="换背景图">🖼</button>' +
+        '<button class="wt" type="button" data-act="struct" title="分类与分组">☷</button>' +
         '<button class="wt" type="button" data-act="resetbg" title="恢复默认底色">↺</button>';
       page.appendChild(bar);
       bar.querySelector('[data-act="edit"]').onclick = () => {
@@ -440,6 +598,11 @@
       };
       bar.querySelector('[data-act="bg"]').onclick = () => window.__wallBgPick && window.__wallBgPick();
       bar.querySelector('[data-act="resetbg"]').onclick = () => window.__wallBgReset && window.__wallBgReset();
+      bar.querySelector('[data-act="struct"]').onclick = () => {
+        ensureStruct();
+        renderStruct(page);
+        document.getElementById('wall-struct').classList.add('open');
+      };
     }
 
     /* ---------- 启动 ---------- */
@@ -457,6 +620,11 @@
         makeEditable(page);
         if (/[?&]edit=1/.test(location.search)) {
           setEdit(page, true);
+        }
+        if (/[?&]struct=1/.test(location.search) && !document.querySelector('#wall-struct.open')) {
+          ensureStruct();
+          renderStruct(page);
+          document.getElementById('wall-struct').classList.add('open');
         }
       });
     }
