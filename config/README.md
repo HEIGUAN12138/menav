@@ -155,6 +155,7 @@ MeNav 配置系统采用"完全替换"策略（不合并），按以下优先级
    - 图标使用 Font Awesome 类名字符串（例如 `fas fa-home`、`fab fa-github`）
    - 导航显示顺序与数组顺序一致，可通过调整数组顺序改变导航顺序
    - 可选 `submenu`：数组，每项支持 `name`、`icon`、`slug`，用于在侧边栏子菜单面板中渲染页面分类锚点（`slug` 对应页面内分类锚点 id，点击滚动定位到对应分类）
+   - 可选 `url`：外链导航项，配置后该导航直接跳转外部地址（新标签页打开），不再要求存在 `pages/<id>.yml`，也不参与 `?page=` 路由、搜索容器与子菜单
 
 8. **RSS（articles Phase 2）**
    - `rss.*`：仅用于 `npm run sync-articles`（联网抓取 RSS/Atom 并写入缓存）
