@@ -1,0 +1,467 @@
+﻿---
+// 卡片墙编辑器：编辑模式 / 分类分组管理 / 拖拽排序 / 背景图 / 本地持久化
+// 只作用于 bookmark / projects 模板，数据不会写回仓库，仅存本机 localStorage。
+---
+
+<script is:inline>
+  (() => {
+    const PAGES = '.page-template-bookmarks, .page-template-projects';
+    const LS = {
+      model: (id) => 'wall.model.' + id,
+      bg: (id) => 'wall.bg.' + id,
+    };
+    const $ = (s, r = document) => r.querySelector(s);
+    const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+    const esc = (s) =>
+      String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+    function toast(msg) {
+      let el = $('#wall-toast');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'wall-toast';
+        el.className = 'wall-toast';
+        document.body.appendChild(el);
+      }
+      el.textContent = msg;
+      el.classList.add('on');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('on'), 1900);
+    }
+
+    function pageId(page) {
+      const m = page.className.match(/page-template-([a-z0-9-]+)/i);
+      return m ? m[1] : 'wall';
+    }
+
+    /* ---------- 读 / 写模型 ---------- */
+    function readModel(page) {
+      return $$('.wall-cat', page).map((cat) => {
+        const section = $('.category', cat) || cat;
+        const name =
+          (section.dataset.name || '').trim() ||
+          ($('.category-header h2', cat)?.textContent || '').trim();
+        const groups = $$('.group', cat).map((g) => {
+          const gname =
+            (g.dataset.name || '').trim() || ($('.group-header h3', g)?.textContent || '').trim();
+          const sites = $$('.site-card', g).map((a) => ({
+            name: a.dataset.name || $('h3', a)?.textContent || '',
+            url: a.dataset.url || a.getAttribute('href') || '',
+            desc: a.dataset.description || $('p', a)?.textContent || '',
+          }));
+          return { name: gname, sites };
+        });
+        return { name, groups };
+      });
+    }
+
+    function save(page) {
+      try {
+        localStorage.setItem(LS.model(pageId(page)), JSON.stringify(readModel(page)));
+      } catch (e) {
+        toast('浏览器存储满了，换张小一点的背景图');
+      }
+    }
+
+    /* ---------- 重新套用模型（保持原卡片节点，图标不丢） ---------- */
+    function cardEl(site) {
+      const a = document.createElement('a');
+      a.className = 'site-card';
+      a.href = site.url;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.dataset.name = site.name;
+      a.dataset.url = site.url;
+      a.dataset.description = site.desc || '';
+      a.innerHTML =
+        '<span class="site-card-icon"><i class="fas fa-link"></i></span>' +
+        '<span class="site-card-content"><h3>' + esc(site.name) + '</h3><p>' + esc(site.desc || '') + '</p></span>';
+      return a;
+    }
+
+    function findCard(page, url) {
+      return $$('.site-card', page).find((a) => (a.dataset.url || a.getAttribute('href')) === url);
+    }
+
+    function apply(page, model) {
+      const body = $('.wall-body', page);
+      if (!body) return;
+      const cats = model.map((c, i) => {
+        let wrap = $$('.wall-cat', body)[i];
+        if (!wrap) {
+          wrap = document.createElement('div');
+          wrap.className = 'wall-cat';
+          wrap.id = 'wall-cat-' + i;
+          wrap.innerHTML =
+            '<section class="category category-level-1"><div class="category-header"><h2><i class="fas fa-folder"></i><span class="wall-cat-name"></span></h2></div><div class="category-content"></div></section>';
+          body.appendChild(wrap);
+        }
+        wrap.id = 'wall-cat-' + i;
+        wrap.dataset.cat = c.name;
+        const section = $('.category', wrap);
+        section.dataset.name = c.name;
+        const h2 = $('.category-header h2', wrap);
+        if (h2) {
+          $$('i', h2).forEach((i) => i.remove());
+          h2.textContent = c.name;
+          h2.insertAdjacentHTML('afterbegin', '<i class="fas fa-folder"></i>');
+        }
+        const content = $('.category-content', wrap);
+        c.groups.forEach((g, gi) => {
+          let grp = $$('.group', content)[gi];
+          if (!grp) {
+            grp = document.createElement('div');
+            grp.className = 'group';
+            grp.innerHTML =
+              '<div class="group-header"><h3></h3></div><div class="group-content"><div class="sites-grid" data-container="sites"></div></div>';
+            content.appendChild(grp);
+          }
+          grp.dataset.name = g.name;
+          const h3 = $('.group-header h3', grp);
+          if (h3 && h3.textContent !== g.name) h3.textContent = g.name;
+          const grid = $('.sites-grid', grp);
+          g.sites.forEach((site) => {
+            const card = findCard(page, site.url) || cardEl(site);
+            if (!card.dataset.name) card.dataset.name = site.name;
+            grid.appendChild(card);
+          });
+        });
+        return wrap;
+      });
+      cats.forEach((c) => body.appendChild(c));
+      $$('.wall-cat', body).forEach((c, i) => {
+        if (i >= model.length) c.remove();
+      });
+      rebuildTabs(page);
+    }
+
+    function rebuildTabs(page) {
+      const bar = $('.wall-tabs', page);
+      if (!bar) return;
+      $$('.wall-cat', page).forEach((cat, i) => {
+        const name = cat.dataset.cat || '';
+        let btn = $$('.wall-tab', bar)[i];
+        if (!btn) {
+          btn = document.createElement('button');
+          btn.className = 'wall-tab';
+          btn.type = 'button';
+          btn.dataset.to = 'wall-cat-' + i;
+          bar.appendChild(btn);
+        }
+        const n = $$('.site-card', cat).length;
+        btn.dataset.to = 'wall-cat-' + i;
+        btn.innerHTML = esc(name) + '<span class="n">' + n + '</span>';
+      });
+      $$('.wall-tab', bar).forEach((t, i) => {
+        if (i >= $$('.wall-cat', page).length) t.remove();
+      });
+      bindTabs(page);
+    }
+
+    function bindTabs(page) {
+      $$('.wall-tab', page).forEach((t) => {
+        t.onclick = () => {
+          const el = document.getElementById(t.dataset.to);
+          if (!el) return;
+          const topbar =
+            parseInt(getComputedStyle(document.documentElement).getPropertyValue('--topbar-height')) || 60;
+          window.scrollTo({
+            top: el.getBoundingClientRect().top + window.scrollY - topbar - 56,
+            behavior: 'smooth',
+          });
+        };
+      });
+    }
+
+    /* ---------- 编辑态 ---------- */
+    let editPage = null;
+    function setEdit(page, on) {
+      editPage = on ? page : null;
+      $$(PAGES).forEach((p) => p.classList.remove('wall-editing'));
+      document.body.classList.toggle('wall-edit-on', on);
+      if (on) page.classList.add('wall-editing');
+      $$('.wall-tools .edit-btn').forEach((b) => b.classList.toggle('on', on));
+    }
+
+    /* ---------- 抽屉 ---------- */
+    function ensureDrawer() {
+      if ($('#wall-drawer')) return;
+      const d = document.createElement('aside');
+      d.id = 'wall-drawer';
+      d.className = 'wall-drawer';
+      d.innerHTML =
+        '<div class="wd-head"><b id="wdTitle">修改站点</b><button class="wd-x" type="button">×</button></div>' +
+        '<div class="wd-body">' +
+        '<label>名称<input id="wdName" type="text"></label>' +
+        '<label>链接<input id="wdUrl" type="text"></label>' +
+        '<label>描述<input id="wdDesc" type="text"></label>' +
+        '<label>分类<select id="wdCat"></select></label>' +
+        '<label>分组<select id="wdGroup"></select></label>' +
+        '<div class="wd-new"><button type="button" id="wdNewCat">+ 新分类</button><button type="button" id="wdNewGroup">+ 新分组</button></div>' +
+        '<p class="wd-tip">只增不删：删掉卡片等于删收藏，这里不做；改错了可以在设置里恢复默认。</p>' +
+        '</div>' +
+        '<div class="wd-foot"><button class="wd-save" type="button" id="wdSave">保存</button><button class="wd-cancel" type="button">取消</button></div>';
+      document.body.appendChild(d);
+      d.querySelector('.wd-x').onclick = () => d.classList.remove('open');
+      d.querySelector('.wd-cancel').onclick = () => d.classList.remove('open');
+      d.querySelector('#wdSave').onclick = () => { window.__wallSave && window.__wallSave(); };
+    }
+
+    let editingCard = null;
+    function openCard(page, card) {
+      ensureDrawer();
+      const d = $('#wall-drawer');
+      editingCard = card;
+      const model = readModel(page);
+      $('#wdTitle').textContent = '修改站点';
+      $('#wdName').value = card.dataset.name || '';
+      $('#wdUrl').value = card.dataset.url || card.getAttribute('href') || '';
+      $('#wdDesc').value = card.dataset.description || '';
+      $('#wdCat').innerHTML = model.map((c) => '<option>' + esc(c.name) + '</option>').join('');
+      const catWrap = card.closest('.wall-cat');
+      const catName = catWrap?.dataset.cat || model[0]?.name || '';
+      $('#wdCat').value = catName;
+      fillGroups(model, catName);
+      $('#wdCat').onchange = () => fillGroups(model, $('#wdCat').value);
+
+      $('#wdNewCat').onclick = () => {
+        const v = prompt('新分类名称');
+        if (!v) return;
+        if (model.some((c) => c.name === v)) return toast('已经有这个分类了');
+        const wrap = document.createElement('div');
+        wrap.className = 'wall-cat';
+        wrap.innerHTML =
+          '<section class="category category-level-1"><div class="category-header"><h2><i class="fas fa-folder"></i>' +
+          esc(v) +
+          '</h2></div><div class="category-content"></div></section>';
+        $('.wall-body', page).appendChild(wrap);
+        save(page);
+        openCard(page, card);
+        toast('已新建分类');
+      };
+      $('#wdNewGroup').onclick = () => {
+        const v = prompt('新分组名称');
+        if (!v) return;
+        const catWrap = $$('.wall-cat', page).find((c) => c.dataset.cat === $('#wdCat').value);
+        if (!catWrap) return;
+        const grp = document.createElement('div');
+        grp.className = 'group';
+        grp.innerHTML =
+          '<div class="group-header"><h3>' + esc(v) + '</h3></div><div class="group-content"><div class="sites-grid"></div></div>';
+        $('.category-content', catWrap).appendChild(grp);
+        save(page);
+        openCard(page, card);
+        toast('已新建分组');
+      };
+
+      d.classList.add('open');
+      window.__wallSave = () => {
+        const c = editingCard;
+        const name = $('#wdName').value.trim();
+        const url = $('#wdUrl').value.trim();
+        const desc = $('#wdDesc').value.trim();
+        if (!name || !url) return toast('名称和链接不能空');
+        const targetCat = $$('.wall-cat', page).find((x) => x.dataset.cat === $('#wdCat').value);
+        const targetGroup = targetCat
+          ? $$('.group', targetCat).find(
+              (g) => (g.dataset.name || $('.group-header h3', g)?.textContent || '').trim() === $('#wdGroup').value
+            )
+          : null;
+        c.dataset.name = name;
+        c.dataset.url = url;
+        c.dataset.description = desc;
+        c.setAttribute('href', url);
+        const h3 = $('h3', c);
+        if (h3) h3.textContent = name;
+        const p = $('p', c);
+        if (p) p.textContent = desc;
+        if (targetGroup) {
+          const grid = $('.sites-grid', targetGroup);
+          if (grid && c.parentElement !== grid) grid.appendChild(c);
+        }
+        save(page);
+        d.classList.remove('open');
+        toast('已保存');
+      };
+    }
+
+    function fillGroups(model, catName) {
+      const c = model.find((x) => x.name === catName);
+      $('#wdGroup').innerHTML = (c ? c.groups : []).map((g) => '<option>' + esc(g.name) + '</option>').join('');
+    }
+
+    /* ---------- 结构与拖拽 ---------- */
+    function makeEditable(page) {
+      ensureDrawer();
+      $$('.site-card', page).forEach((a) => {
+        a.draggable = true;
+        if (!a.querySelector('.wall-pen')) {
+          const pen = document.createElement('span');
+          pen.className = 'wall-pen';
+          pen.textContent = '✎';
+          a.appendChild(pen);
+        }
+        a.onclick = (e) => {
+          if (!page.classList.contains('wall-editing')) return;
+          e.preventDefault();
+          openCard(page, a);
+        };
+      });
+      $$('.wall-cat', page).forEach((cat) => {
+        cat.dataset.cat = cat.dataset.cat || ($('.category-header h2', cat)?.textContent || '').trim();
+      });
+      bindDrag(page);
+    }
+
+    let drag = null;
+    function bindDrag(page) {
+      $$('.site-card', page).forEach((a) => {
+        a.ondragstart = (e) => {
+          if (!page.classList.contains('wall-editing')) return e.preventDefault();
+          drag = { kind: 'site', el: a };
+          a.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+        };
+        a.ondragend = () => {
+          a.classList.remove('dragging');
+          $$('.over', page).forEach((x) => x.classList.remove('over'));
+        };
+        a.ondragover = (e) => {
+          if (!drag || drag.kind !== 'site') return;
+          e.preventDefault();
+          a.classList.add('over');
+        };
+        a.ondragleave = () => a.classList.remove('over');
+        a.ondrop = (e) => {
+          if (!drag || drag.kind !== 'site') return;
+          e.preventDefault();
+          a.classList.remove('over');
+          const grid = a.closest('.sites-grid');
+          const src = drag.el;
+          if (!grid || src === a) return;
+          const r = a.getBoundingClientRect();
+          const after = e.clientX > r.left + r.width / 2;
+          grid.insertBefore(src, after ? a.nextSibling : a);
+          drag = null;
+          save(page);
+        };
+      });
+      $$('.sites-grid', page).forEach((grid) => {
+        grid.ondragover = (e) => {
+          if (drag && drag.kind === 'site') e.preventDefault();
+        };
+        grid.ondrop = (e) => {
+          if (!drag || drag.kind !== 'site') return;
+          if (e.target.closest('.site-card')) return;
+          e.preventDefault();
+          grid.appendChild(drag.el);
+          drag = null;
+          save(page);
+        };
+      });
+    }
+
+    /* ---------- 背景 ---------- */
+    function applyBg(page, data) {
+      const body = document.querySelector('body');
+      if (data) {
+        body.style.backgroundImage = 'url(' + data + ')';
+        body.style.backgroundRepeat = 'repeat';
+        body.style.backgroundAttachment = 'fixed';
+      } else {
+        body.style.backgroundImage = '';
+      }
+    }
+
+    function initBg(page) {
+      const id = pageId(page);
+      let data = '';
+      try {
+        data = localStorage.getItem(LS.bg(id)) || '';
+      } catch (e) {}
+      if (data) applyBg(page, data);
+
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/*';
+      input.style.display = 'none';
+      document.body.appendChild(input);
+      input.onchange = () => {
+        const f = input.files && input.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const max = 1600;
+            const scale = Math.min(1, max / img.width);
+            const cv = document.createElement('canvas');
+            cv.width = Math.round(img.width * scale);
+            cv.height = Math.round(img.height * scale);
+            cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+            const out = cv.toDataURL('image/jpeg', 0.82);
+            try {
+              localStorage.setItem(LS.bg(id), out);
+            } catch (e) {
+              return toast('图太大，换一张小点的');
+            }
+            applyBg(page, out);
+            toast('背景已换上，平铺显示');
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(f);
+      };
+      window.__wallBgPick = () => input.click();
+      window.__wallBgReset = () => {
+        try {
+          localStorage.removeItem(LS.bg(id));
+        } catch (e) {}
+        applyBg(page, '');
+        toast('已恢复默认底色');
+      };
+    }
+
+    /* ---------- 工具栏 ---------- */
+    function buildTools(page) {
+      if ($('.wall-tools', page)) return;
+      const bar = document.createElement('div');
+      bar.className = 'wall-tools';
+      bar.innerHTML =
+        '<button class="wt" type="button" data-act="edit" title="编辑模式">✎</button>' +
+        '<button class="wt" type="button" data-act="bg" title="换背景图">🖼</button>' +
+        '<button class="wt" type="button" data-act="resetbg" title="恢复默认底色">↺</button>';
+      page.appendChild(bar);
+      bar.querySelector('[data-act="edit"]').onclick = () => {
+        const on = !page.classList.contains('wall-editing');
+        setEdit(page, on);
+        if (on) makeEditable(page);
+        toast(on ? '编辑模式：点卡片可改，拖动可换位置' : '已退出编辑');
+      };
+      bar.querySelector('[data-act="bg"]').onclick = () => window.__wallBgPick && window.__wallBgPick();
+      bar.querySelector('[data-act="resetbg"]').onclick = () => window.__wallBgReset && window.__wallBgReset();
+    }
+
+    /* ---------- 启动 ---------- */
+    function init() {
+      $$(PAGES).forEach((page) => {
+        const id = pageId(page);
+        let model = null;
+        try {
+          model = JSON.parse(localStorage.getItem(LS.model(id)) || 'null');
+        } catch (e) {}
+        if (Array.isArray(model) && model.length) apply(page, model);
+        buildTools(page);
+        initBg(page);
+        bindTabs(page);
+        makeEditable(page);
+        if (/[?&]edit=1/.test(location.search)) {
+          setEdit(page, true);
+        }
+      });
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
+    else init();
+  })();
+</script>
