@@ -1,7 +1,8 @@
----
+﻿---
 import Navigation from '../components/Navigation.astro';
 import PageContent from '../components/PageContent.astro';
 import RuntimeScripts from '../components/RuntimeScripts.astro';
+import WallEnhance from '../components/WallEnhance.astro';
 import SearchBar from '../components/SearchBar.astro';
 import SocialLinks from '../components/SocialLinks.astro';
 import ThemePreloadScript from '../components/ThemePreloadScript.astro';
@@ -204,5 +205,6 @@ const brandHref = homePageId ? `?page=${homePageId}` : './';
     </div>
 
     <RuntimeScripts runtimeConfigJson={runtimeConfigJson} />
+    <WallEnhance />
   </body>
 </html>
