@@ -346,3 +346,42 @@
   padding-left: 0 !important;
   padding-right: 0 !important;
 }
+
+/* 7. 卡片宽度与长标题溢出修正 */
+.page-template-bookmarks .site-card,
+.page-template-projects .site-card {
+  width: auto !important;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.page-template-bookmarks .site-card-content,
+.page-template-projects .site-card-content {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.page-template-projects .sites-grid {
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+}
+
+.page-template-projects .site-card-content p {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 8. 项目页卡片内容左对齐 */
+.page-template-projects .site-card {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.page-template-projects .site-card-content h3,
+.page-template-projects .site-card-content p {
+  text-align: left;
+}

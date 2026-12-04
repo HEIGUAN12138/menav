@@ -73,7 +73,9 @@
 
     function buildTabs(host) {
       if (host.querySelector(':scope > .wall-tabs')) return;
-      const cats = [...host.querySelectorAll(':scope > .category')];
+      const cats = [...host.querySelectorAll(':scope > .category')].filter((c) =>
+        c.querySelector('.site-card')
+      );
       if (!cats.length) return;
       const bar = document.createElement('div');
       bar.className = 'wall-tabs';
@@ -84,7 +86,7 @@
         b.dataset.to = cat.id;
         const cnt = cat.querySelectorAll(':scope > .category-content .site-card').length;
         b.innerHTML =
-          (cat.dataset.name || cat.id || '') + '<span class="n">' + (cnt || '') + '</span>';
+          ((cat.querySelector(':scope > .category-header h2') || {}).textContent || cat.dataset.name || cat.id || '').trim() + '<span class="n">' + (cnt || '') + '</span>';
         b.addEventListener('click', () => {
           const top =
             cat.getBoundingClientRect().top +
@@ -95,7 +97,8 @@
         });
         bar.appendChild(b);
       });
-      host.insertBefore(bar, cats[0]);
+      const firstCat = host.querySelector(':scope > .category');
+      if (firstCat) host.insertBefore(bar, firstCat); else host.appendChild(bar);
 
       if ('IntersectionObserver' in window) {
         const tabs = [...bar.children];
