@@ -7,49 +7,68 @@ interface Props {
 
 const { navigation = [] } = Astro.props;
 const visibleNavigation = navigation.filter((item) => !item.hidden);
+// 外链导航项：配置 url 后直接跳转外部站点（新标签页），不参与 ?page= 路由
+const getNavUrl = (item: NavigationItem): string =>
+  typeof item.url === 'string' && item.url.trim() ? item.url.trim() : '';
 ---
 
 <div data-container="nav-items">
   {
-    visibleNavigation.map((item) => (
-      <div class="nav-item-wrapper">
-        <a
-          href={`?page=${item.id}`}
-          class:list={['nav-item', item.isActive && 'active', item.active && 'active']}
-          data-page={item.id}
-          data-type="nav-item"
-          data-id={item.id}
-          data-name={item.name}
-          data-icon={item.icon}
-        >
-          <div class="icon-container">
-            <i class={item.icon} />
-          </div>
-          <span class="nav-text" data-editable="nav-item-name">
-            {item.name}
-          </span>
-        </a>
-        {Array.isArray(item.submenu) && item.submenu.length > 0 && (
-          <div class="submenu">
-            <div class="submenu-header">{item.name}</div>
-            {item.submenu.map((submenuItem) => {
-              const categoryId = submenuItem.slug || submenuItem.name;
-              return (
-                <a
-                  href={`?page=${item.id}#${categoryId}`}
-                  class="submenu-item"
-                  data-page={item.id}
-                  data-category={submenuItem.name}
-                  data-category-id={categoryId}
-                >
-                  <i class={submenuItem.icon} />
-                  <span>{submenuItem.name}</span>
-                </a>
-              );
-            })}
-          </div>
-        )}
-      </div>
-    ))
+    visibleNavigation.map((item) => {
+      const externalUrl = getNavUrl(item);
+      return (
+        <div class="nav-item-wrapper">
+          <a
+            href={externalUrl || `?page=${item.id}`}
+            target={externalUrl ? '_blank' : undefined}
+            rel={externalUrl ? 'noopener noreferrer' : undefined}
+            class:list={['nav-item', item.isActive && 'active', item.active && 'active']}
+            data-page={externalUrl ? undefined : item.id}
+            data-type="nav-item"
+            data-id={item.id}
+            data-name={item.name}
+            data-icon={item.icon}
+            data-external={externalUrl ? 'true' : undefined}
+          >
+            <div class="icon-container">
+              <i class={item.icon} />
+            </div>
+            <span class="nav-text" data-editable="nav-item-name">
+              {item.name}
+              {externalUrl && <i class="fas fa-arrow-up-right-from-square nav-external-icon" />}
+            </span>
+          </a>
+          {!externalUrl && Array.isArray(item.submenu) && item.submenu.length > 0 && (
+            <div class="submenu">
+              <div class="submenu-header">{item.name}</div>
+              {item.submenu.map((submenuItem) => {
+                const categoryId = submenuItem.slug || submenuItem.name;
+                return (
+                  <a
+                    href={`?page=${item.id}#${categoryId}`}
+                    class="submenu-item"
+                    data-page={item.id}
+                    data-category={submenuItem.name}
+                    data-category-id={categoryId}
+                  >
+                    <i class={submenuItem.icon} />
+                    <span>{submenuItem.name}</span>
+                  </a>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      );
+    })
   }
 </div>
+
+<style>
+  .nav-external-icon {
+    margin-left: 4px;
+    font-size: 10px;
+    opacity: 0.55;
+    vertical-align: super;
+  }
+</style>

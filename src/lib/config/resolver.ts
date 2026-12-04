@@ -31,6 +31,8 @@ function getNavigationPageIds(navigation: unknown): Set<string> {
     navigation
       .map((item: unknown) => {
         if (!isRecord(item) || item.id === undefined || item.id === null) return '';
+        // 外链导航项（url）不要求存在对应页面文件，跳过
+        if (isRecord(item) && typeof item.url === 'string' && item.url.trim()) return '';
         return String(item.id).trim();
       })
       .filter(Boolean)

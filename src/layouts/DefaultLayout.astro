@@ -44,8 +44,10 @@ const fontAwesomeCssUrl =
 const fontAwesomePreload = `<link rel="preload" href="${fontAwesomeCssUrl}" as="style" onload="this.onload=null;this.rel='stylesheet'" />`;
 
 // 顶部品牌链接指向导航第一项（即首页），避免硬编码页面 id
+// 外链导航项（url）没有本地页面，跳过一个取第一个本地页面作为首页
 const visibleNavigation = navigationData.filter((item) => !item.hidden);
-const homePageId = visibleNavigation[0]?.id || pages[0]?.id || '';
+const homePageId =
+  visibleNavigation.find((item) => !item.url)?.id || pages[0]?.id || '';
 const brandHref = homePageId ? `?page=${homePageId}` : './';
 ---
 

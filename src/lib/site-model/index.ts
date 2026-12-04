@@ -285,7 +285,10 @@ function buildSiteModel(input: SiteModelInput | ResolvedConfig): SiteModel {
 
   // 搜索结果页的 data-section 容器需覆盖全部导航页（含 hidden 页）；
   // 否则 hidden 页内容有索引但无容器可展示，搜索结果命中被静默丢弃
-  const searchResultsNavigation: NavigationItem[] = config.navigation.map((nav) => ({
+  // 外链导航项（url）没有本地页面内容，不参与搜索容器
+  const searchResultsNavigation: NavigationItem[] = config.navigation
+    .filter((nav) => !nav.url)
+    .map((nav) => ({
     ...nav,
     isActive: false,
     active: false,

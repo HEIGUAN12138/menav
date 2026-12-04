@@ -42,6 +42,8 @@ const navigationItemSchema = z.strictObject({
   id: z.string({ error: 'id 必须是字符串' }).trim().min(1, { error: 'id 不能为空' }),
   name: optionalTrimmedStringSchema('name'),
   icon: optionalTrimmedStringSchema('icon'),
+  // 外链导航项：配置后该导航直接跳转外部地址（新标签页打开），不再要求存在对应 pages/<id>.yml
+  url: optionalTrimmedStringSchema('url'),
   hidden: z.boolean({ error: 'hidden 必须是布尔值' }).optional(),
   isActive: z.boolean({ error: 'isActive 必须是布尔值' }).optional(),
   active: z.boolean({ error: 'active 必须是布尔值' }).optional(),

@@ -1,25 +1,134 @@
 # 项目展示页（repo 风格卡片）
 # 统计信息（language/stars/forks）由 `npm run sync-projects` 联网抓取并缓存到 dev/
+# 结构：categories -> sites / groups -> sites（与 bookmarks 一致，支持 2-4 层）
 title: 项目
-subtitle: 我关注的项目
+subtitle: 我自己的站点与仓库
 template: projects
 
 categories:
-  - name: 我的项目
-    icon: fas fa-code
+  - name: '我的站点'
+    icon: 'fas fa-globe'
     sites:
-      - name: MeNav（我的导航站）
-        icon: fab fa-github
-        description: 基于 MeNav 搭建的个人导航站，从 GitHub Pages 发布
-        url: https://github.com/HEIGUAN12138/menav
-  - name: 常用工具
-    icon: fas fa-star
+      - name: '摸鱼岛'
+        url: 'http://101.34.70.40:8080/fish/'
+        icon: 'fas fa-fish'
+        description: '上班摸鱼主题社区：鱼塘聊天 / 小游戏 / 摸鱼日报'
+      - name: '我的导航站（MeNav）'
+        url: 'https://heiguan12138.github.io/menav/'
+        icon: 'fas fa-compass'
+        description: '这份导航本身：资源导航 / 项目 / 关于'
+      - name: '技术博客站'
+        url: 'https://heiguan12138.github.io/tech-blog-site/'
+        icon: 'fas fa-blog'
+        description: '技术笔记库在线版：420 篇 Markdown，11 个分类'
+      - name: '开源图谱'
+        url: 'https://heiguan12138.github.io/opensource-atlas/'
+        icon: 'fas fa-project-diagram'
+        description: '按业务领域索引开源仓库（menav 姊妹站）'
+      - name: 'Vue3 电商实战笔记'
+        url: 'https://heiguan12138.github.io/vue3-project-xtx-site/'
+        icon: 'fab fa-vuejs'
+        description: '小兔鲜式电商前台，从脚手架一路拆到支付完成'
+
+  - name: '我的仓库'
+    icon: 'fas fa-code'
+    groups:
+      - name: '站点源码'
+        icon: 'fas fa-laptop-code'
+        sites:
+          - name: 'menav（导航站源码）'
+            url: 'https://github.com/HEIGUAN12138/menav'
+            icon: 'fab fa-github'
+            description: '基于上游 MeNav 的个人导航站，GitHub Pages 发布'
+          - name: 'tech-blog-site（博客站源码）'
+            url: 'https://github.com/HEIGUAN12138/tech-blog-site'
+            icon: 'fab fa-github'
+            description: '技术博客在线站的纯静态源码'
+          - name: 'opensource-atlas（开源图谱源码）'
+            url: 'https://github.com/HEIGUAN12138/opensource-atlas'
+            icon: 'fab fa-github'
+            description: '开源图谱的静态页与数据源 data/repos.js'
+          - name: 'vue3-project-xtx（Vue3 笔记源仓 · 私有）'
+            url: 'https://github.com/HEIGUAN12138/vue3-project-xtx'
+            icon: 'fab fa-github'
+            description: 'Vue3 电商实战笔记的源仓，含生成工具与校验脚本'
+      - name: '业务系统（私有）'
+        icon: 'fas fa-server'
+        sites:
+          - name: 'fish-island-frontend（摸鱼岛前端）'
+            url: 'https://github.com/HEIGUAN12138/fish-island-frontend'
+            icon: 'fab fa-github'
+            description: 'Vue3 + TypeScript，按 /fish/ 子路径部署'
+          - name: 'fish-island-backend（摸鱼岛后端）'
+            url: 'https://github.com/HEIGUAN12138/fish-island-backend'
+            icon: 'fab fa-github'
+            description: 'Spring Boot，去掉 MinIO 改本地磁盘存储'
+          - name: 'hjy-community-backend（hjy 社区后端）'
+            url: 'https://github.com/HEIGUAN12138/hjy-community-backend'
+            icon: 'fab fa-github'
+            description: 'Spring Boot 社区服务端'
+          - name: 'hjy-admin-frontend（hjy 社区前端）'
+            url: 'https://github.com/HEIGUAN12138/hjy-admin-frontend'
+            icon: 'fab fa-github'
+            description: 'Vue 社区管理后台'
+          - name: 'life-log-uniapp（生活记录小程序）'
+            url: 'https://github.com/HEIGUAN12138/life-log-uniapp'
+            icon: 'fas fa-mobile-alt'
+            description: 'uni-app 生活记录前端'
+      - name: '学习与实战'
+        icon: 'fas fa-book-open'
+        sites:
+          - name: 'vue-admin-template-basic（Vue2 后台模板）'
+            url: 'https://github.com/HEIGUAN12138/vue-admin-template-basic'
+            icon: 'fab fa-vuejs'
+            description: 'Vue2 + Element UI 最小后台，学习前端项目'
+          - name: 'spring-source-study（Spring 源码研究 · 私有）'
+            url: 'https://github.com/HEIGUAN12138/spring-source-study'
+            icon: 'fas fa-leaf'
+            description: 'Spring Framework 6.0 源码阅读路线与断点清单'
+      - name: '工具与状态'
+        icon: 'fas fa-tools'
+        sites:
+          - name: 'dsh-state（DSH 状态同步 · 私有）'
+            url: 'https://github.com/HEIGUAN12138/dsh-state'
+            icon: 'fab fa-github'
+            description: '公司↔家 DSH 个人数据双向同步'
+          - name: 'codex-memory（配置镜像 · 私有）'
+            url: 'https://github.com/HEIGUAN12138/codex-memory'
+            icon: 'fab fa-github'
+            description: '配置与镜像备份'
+      - name: '笔记库（私有）'
+        icon: 'fas fa-archive'
+        sites:
+          - name: 'tech-blog-vault（技术博客库）'
+            url: 'https://github.com/HEIGUAN12138/tech-blog-vault'
+            icon: 'fab fa-github'
+            description: '428 篇 Markdown 的 Obsidian 技术笔记主库'
+          - name: 'obsidian-study（学习笔记库）'
+            url: 'https://github.com/HEIGUAN12138/obsidian-study'
+            icon: 'fab fa-github'
+            description: 'Obsidian Git 自动备份的日常学习库'
+          - name: 'windows-system-notes（Windows 系统笔记）'
+            url: 'https://github.com/HEIGUAN12138/windows-system-notes'
+            icon: 'fab fa-github'
+            description: 'Windows 系统层 / 驱动层 / 注册表来源的个人笔记库'
+          - name: 'life-and-scenes（生活与场景笔记）'
+            url: 'https://github.com/HEIGUAN12138/life-and-scenes'
+            icon: 'fab fa-github'
+            description: '公司经历、市场行业、职场要素的个人笔记库'
+          - name: 'worldview-notes（视野与认识笔记）'
+            url: 'https://github.com/HEIGUAN12138/worldview-notes'
+            icon: 'fab fa-github'
+            description: '世界观与认识论、外部输入与思想框架笔记库'
+
+  - name: '常用工具'
+    icon: 'fas fa-star'
     sites:
-      - name: MeNav 上游仓库
-        icon: fab fa-github
-        description: 一键部署的个人导航站生成器，支持书签导入与自动构建
-        url: https://github.com/rbetree/menav
-      - name: MarksVault
-        icon: fab fa-github
-        description: 浏览器扩展，用于管理、整理和备份书签数据
+      - name: 'MeNav 上游仓库'
+        icon: 'fab fa-github'
+        description: '一键部署的个人导航站生成器，支持书签导入与自动构建'
+        url: 'https://github.com/rbetree/menav'
+      - name: 'MarksVault'
+        icon: 'fab fa-github'
+        description: '浏览器扩展，用于管理、整理和备份书签数据'
         url: 'https://github.com/rbetree/MarksVault'
